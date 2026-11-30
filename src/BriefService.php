@@ -121,7 +121,7 @@ final class BriefService
             'objective' => $d['objective'] ?? null,
             'audience' => $d['audience'] ?? null,
             'deliverables' => $deliverables,
-            'missing_info' => array_values($d['missing_info'] ?? []),
+            'missing_info' => array_slice(array_values($d['missing_info'] ?? []), 0, 3), // hard cap, whatever the model returns
         ];
         $brief['confidence'] = $this->confidence($brief);
 

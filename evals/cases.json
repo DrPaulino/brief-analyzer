@@ -10,7 +10,13 @@
       ],
       "objective": "sales",
       "deadline": "next:12-10",
-      "max_questions": 3
+      "max_questions": 1,
+      "questions_lack": [
+        "orçamento",
+        "público-alvo",
+        "prazo",
+        "objetivo"
+      ]
     }
   },
   {

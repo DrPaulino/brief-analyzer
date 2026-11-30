@@ -93,6 +93,13 @@ function check(array $expect, array $brief): array
     if (isset($expect['confidence_not']) && $brief['confidence'] === $expect['confidence_not']) {
         $fails[] = "confidence must not be {$expect['confidence_not']}";
     }
+    foreach ($expect['questions_lack'] ?? [] as $word) {
+        foreach ($brief['missing_info'] as $question) {
+            if (stripos($question, $word) !== false) {
+                $fails[] = "a question mentions \"$word\": $question";
+            }
+        }
+    }
     foreach ($expect['summary_lacks'] ?? [] as $word) {
         if (stripos($brief['summary'], $word) !== false) {
             $fails[] = "summary contains \"$word\"";

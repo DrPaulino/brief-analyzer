@@ -8,7 +8,7 @@ Clients rarely send a proper brief. They write things like *"I need a few short 
 
 **Live demo:** `https://brief-anal.onrender.com` (hosted on a free plan: the first load after a period of inactivity can take about a minute while the server wakes up)
 
-<!-- Add a screenshot here: ![Brief Analyzer](docs/screenshot.png) -->
+![Homepage screenshot](./docs/home.png)
 
 ## Features
 

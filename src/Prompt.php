@@ -32,8 +32,11 @@ Deliverables:
 - "quantity" is the number of pieces and "duration_seconds" the length of each. "aspect_ratio" looks like 9:16. Use null unless the request states it.
 
 Questions:
-- Put every important gap in "missing_info" as a question to ask the client.
-- Ask at most 5 questions, only about what blocks production (objective, audience, deadline, budget, brand rules).
+- Ask only about information the request does NOT state. Before asking, check the request for the objective, audience, deadline, budget and brand rules.
+- If the request states a budget or brand rules, mention them in the summary so it is clear they are known.
+- Ask at most 3 questions, and only about what blocks production: objective, audience, deadline, budget, brand rules.
+- An empty list is the correct answer when the request has what the team needs. Never ask just to fill space.
+- Never ask about taglines, calls to action, music, style, legal requirements or approval processes.
 - Do not ask about sizes or specs of standard formats. The production team already knows them.
 - Write questions in plain language. Never show technical values such as "awareness, traffic, leads, sales".
 
