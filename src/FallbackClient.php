@@ -17,15 +17,20 @@ final class FallbackClient implements LlmClient
 
     public function complete(string $system, string $user): LlmResult
     {
-        $last = null;
+        $errors = [];
+        $status = 0;
+
         foreach ($this->clients as $index => $client) {
             try {
                 $result = $client->complete($system, $user);
                 return new LlmResult($result->text, $result->provider, $index > 0);
             } catch (LlmException $e) {
-                $last = $e;
+                // Keep every provider's error so a failing fallback is not hidden.
+                $errors[] = 'provider ' . ($index + 1) . ': ' . $e->getMessage();
+                $status = $e->httpStatus;
             }
         }
-        throw $last;
+
+        throw new LlmException(implode(' | ', $errors), $status);
     }
 }

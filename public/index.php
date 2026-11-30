@@ -11,6 +11,8 @@ use App\InvalidOutputException;
 use App\LlmException;
 use App\OpenAiCompatibleClient;
 
+const MAX_BODY_BYTES = 20000;
+
 function loadEnv(string $path): void
 {
     if (!is_file($path)) {
@@ -40,17 +42,27 @@ function respond(int $status, array $body): never
     exit;
 }
 
-function buildLlm(): FallbackClient
+/** @return array<int, array{string, string, string}> providers that have URL, key and model set */
+function providerConfigs(): array
 {
-    $clients = [];
+    $list = [];
     foreach (['LLM', 'LLM_FALLBACK'] as $prefix) {
         $url = getenv("{$prefix}_BASE_URL");
         $key = getenv("{$prefix}_API_KEY");
         $model = getenv("{$prefix}_MODEL");
         if ($url && $key && $model) {
-            $clients[] = new OpenAiCompatibleClient($url, $key, $model);
+            $list[] = [$url, $key, $model];
         }
     }
+    return $list;
+}
+
+function buildLlm(): FallbackClient
+{
+    $clients = array_map(
+        static fn (array $c): OpenAiCompatibleClient => new OpenAiCompatibleClient($c[0], $c[1], $c[2]),
+        providerConfigs()
+    );
     if ($clients === []) {
         respond(500, errorBody('server_misconfigured', 'No LLM provider configured', false));
     }
@@ -58,6 +70,11 @@ function buildLlm(): FallbackClient
 }
 
 loadEnv(__DIR__ . '/../.env');
+
+// Basic hardening headers for every response
+header('X-Content-Type-Options: nosniff');
+header('X-Frame-Options: DENY');
+header('Referrer-Policy: no-referrer');
 
 $staticPath = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/';
 if (!str_starts_with($staticPath, '/api/')) {
@@ -93,11 +110,17 @@ if ($method === 'OPTIONS') {
 }
 
 if ($method === 'GET' && $path === '/api/health') {
-    respond(200, ['status' => 'ok']);
+    $providers = count(providerConfigs());
+    respond(200, ['status' => $providers > 0 ? 'ok' : 'degraded', 'providers' => $providers]);
 }
 
 if ($method === 'POST' && $path === '/api/briefs') {
-    $body = json_decode(file_get_contents('php://input') ?: '', true);
+    $raw = file_get_contents('php://input', false, null, 0, MAX_BODY_BYTES + 1) ?: '';
+    if (strlen($raw) > MAX_BODY_BYTES) {
+        respond(413, errorBody('payload_too_large', 'Request body is too large', false));
+    }
+
+    $body = json_decode($raw, true);
     if (!is_array($body)) {
         respond(400, errorBody('invalid_input', 'Body must be a JSON object', false));
     }

@@ -156,4 +156,105 @@ final class BriefServiceTest extends TestCase
 
         (new BriefService(new FakeLlm([$leak, $leak])))->analyze('Need a TikTok video');
     }
+
+    /** Builds a model answer as JSON. Pass overrides for the deliverable or the brief. */
+    private function make(array $deliverable = [], array $brief = []): string
+    {
+        $base = [
+            'summary' => 'Black Friday campaign',
+            'campaign' => null,
+            'objective' => 'sales',
+            'audience' => null,
+            'deliverables' => [array_merge([
+                'platform' => 'tiktok',
+                'format' => 'video',
+                'service' => null,
+                'title' => null,
+                'quantity' => null,
+                'duration_seconds' => null,
+                'aspect_ratio' => null,
+                'specs' => null,
+                'copy_notes' => null,
+                'deadline' => '2099-12-31',
+            ], $deliverable)],
+            'missing_info' => ['What is the media budget?'],
+            'confidence' => 'medium',
+        ];
+
+        return json_encode(array_merge($base, $brief));
+    }
+
+    private function analyze(string $json): array
+    {
+        return (new BriefService(new FakeLlm([$json])))->analyze('Need a video');
+    }
+
+    private function assertRejected(string $json): void
+    {
+        $this->expectException(InvalidOutputException::class);
+
+        (new BriefService(new FakeLlm([$json, $json])))->analyze('Need a video');
+    }
+
+    public function testNewFieldsAreReturned(): void
+    {
+        $json = $this->make(
+            ['title' => 'Three launch videos', 'quantity' => 3, 'duration_seconds' => 15, 'aspect_ratio' => '9:16'],
+            ['campaign' => 'AirRun launch']
+        );
+        $result = $this->analyze($json);
+        $deliverable = $result['brief']['deliverables'][0];
+
+        $this->assertSame('AirRun launch', $result['brief']['campaign']);
+        $this->assertSame('Three launch videos', $deliverable['title']);
+        $this->assertSame(3, $deliverable['quantity']);
+        $this->assertSame(15, $deliverable['duration_seconds']);
+        $this->assertSame('9:16', $deliverable['aspect_ratio']);
+    }
+
+    public function testLongTitleAndCampaignAreTruncated(): void
+    {
+        $json = $this->make(['title' => str_repeat('t', 100)], ['campaign' => str_repeat('c', 100)]);
+        $result = $this->analyze($json);
+
+        $this->assertSame(60, mb_strlen($result['brief']['deliverables'][0]['title']));
+        $this->assertSame(40, mb_strlen($result['brief']['campaign']));
+    }
+
+    public function testServiceThatBelongsToThePlatformIsKept(): void
+    {
+        $result = $this->analyze($this->make(['platform' => 'meta', 'service' => 'instagram']));
+
+        $this->assertSame('instagram', $result['brief']['deliverables'][0]['service']);
+    }
+
+    public function testServiceFromAnotherPlatformIsDropped(): void
+    {
+        $result = $this->analyze($this->make(['platform' => 'tiktok', 'service' => 'youtube']));
+
+        $this->assertNull($result['brief']['deliverables'][0]['service']);
+    }
+
+    public function testRejectsUnknownService(): void
+    {
+        $this->assertRejected($this->make(['platform' => 'meta', 'service' => 'myspace']));
+    }
+
+    public function testRejectsBadAspectRatio(): void
+    {
+        $this->assertRejected($this->make(['aspect_ratio' => 'vertical']));
+    }
+
+    public function testRejectsQuantityOutOfRange(): void
+    {
+        foreach ([0, 100, 2.5, '3'] as $bad) {
+            $json = $this->make(['quantity' => $bad]);
+            try {
+                (new BriefService(new FakeLlm([$json, $json])))->analyze('Need a video');
+                $this->fail('Quantity ' . var_export($bad, true) . ' was accepted');
+            } catch (InvalidOutputException) {
+                $this->addToAssertionCount(1);
+            }
+        }
+    }
 }

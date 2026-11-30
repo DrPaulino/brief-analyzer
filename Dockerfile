@@ -9,7 +9,7 @@ WORKDIR /app
 COPY --from=deps /app/vendor ./vendor
 COPY src ./src
 COPY public ./public
-RUN adduser -D app
+RUN adduser -D app && chmod -R a+rX /app
 USER app
 EXPOSE 8080
 CMD ["php", "-S", "0.0.0.0:8080", "-t", "public", "public/index.php"]
