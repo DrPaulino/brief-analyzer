@@ -10,6 +10,10 @@ Clients rarely send a proper brief. They write things like *"I need a few short 
 
 ![Homepage screenshot](./docs/home.png)
 
+![Post request screenshot](./docs/After.png)
+
+![Cards screenshot](./docs/Cards.png)
+
 ## Features
 
 - Free-text input with no template required (Meta, TikTok, Google Ads and others)
