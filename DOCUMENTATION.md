@@ -1,6 +1,6 @@
 # Brief Analyzer: Project Documentation
 
-Version 0.3 (MVP). This document explains **what** the system does, **why** it was built this way, and **how** to operate, test, and extend it. For a quick start, see the [README](../README.md).
+Version 0.3 (MVP). This document explains **what** the system does, **why** it was built this way, and **how** to operate, test, and extend it. For a quick start, see the [README](./README.md).
 
 ## Contents
 
